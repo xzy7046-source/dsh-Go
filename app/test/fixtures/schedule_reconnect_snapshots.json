@@ -1,0 +1,39 @@
+{
+  "case": "reconnect-authoritative-catalog-synthetic",
+  "note": "fixture label only; this is not a wire envelope or process-restart test",
+  "beforeDisconnect": {
+    "source": "synthetic-catalog-snapshot",
+    "items": [
+      {
+        "id": "schedule-fixture-001",
+        "kind": "once",
+        "title": "Synthetic reminder",
+        "prompt": "Synthetic task body",
+        "scheduledAt": "2099-12-30T23:00:00.000Z",
+        "status": "active",
+        "target": { "kind": "session", "sessionId": "session-fixture-001" },
+        "updatedAt": "2099-01-01T00:00:00.000Z"
+      }
+    ]
+  },
+  "afterReconnect": {
+    "source": "synthetic-catalog-snapshot",
+    "items": [
+      {
+        "id": "schedule-fixture-001",
+        "kind": "once",
+        "title": "Synthetic reminder",
+        "prompt": "Synthetic task body",
+        "scheduledAt": "2099-12-31T23:00:00.000Z",
+        "status": "active",
+        "target": { "kind": "session", "sessionId": "session-fixture-001" },
+        "updatedAt": "2099-01-02T00:00:00.000Z"
+      }
+    ]
+  },
+  "staleAck": {
+    "kind": "notification-ack",
+    "taskId": "schedule-fixture-001",
+    "observedUpdatedAt": "2099-01-01T00:00:00.000Z"
+  }
+}
