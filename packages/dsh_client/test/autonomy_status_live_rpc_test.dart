@@ -103,9 +103,61 @@ void main() {
 
   final url = Platform.environment['DSH_G3_LOOPBACK_URL'];
   group('node-loopback (Sol gateway, registered test endpoint)', () {
-    test('legacy-not-supported on a fresh connection', () async {
-      final rpc = DshRpc(DshHttpCarrier(DshConnection(Uri.parse(url!))));
-      await sequence(rpc, cases, []);
+    // One call to this = one new connection (fresh DshConnection + consumer).
+    AutonomyStatusConsumer connect() => AutonomyStatusConsumer(
+      rpcTransport(DshRpc(DshHttpCarrier(DshConnection(Uri.parse(url!)))), []),
+      instanceId: 'g3-test-instance',
+    );
+
+    test('1 legacy vs unavailable-after-supported, per connection', () async {
+      final a = connect();
+      expect((await a.readFirst('legacy-not-supported')).outcome, AutonomyOutcome.unsupported);
+      final b = connect();
+      expect((await b.readFirst('first-before')).outcome, AutonomyOutcome.page);
+      expect((await b.readFirst('unavailable-after-supported')).outcome, AutonomyOutcome.unknown);
+      expect(b.support, AutonomySupport.supported);
+      expect(b.projection, isNull);
+      final c = connect(); // does not inherit b's judgement
+      expect(c.support, AutonomySupport.unknown);
+      expect((await c.readFirst('legacy-not-supported')).outcome, AutonomyOutcome.unsupported);
     });
-  }, skip: url == null ? 'DSH_G3_LOOPBACK_URL not set: Node loopback endpoint not provided yet' : false);
+
+    test('2 same snapshot across pages; denied read carries no projection and clears the grant', () async {
+      final c = connect();
+      final first = await c.readFirst('first-before');
+      expect(first.projection!['auth'], 'granted');
+      final page = await c.readContinuation(
+        'continuation-ok',
+        rereadId: 'first-before',
+        againId: 'continuation-after-change',
+      );
+      expect(page.outcome, AutonomyOutcome.page);
+      final denied = await c.readFirst('instance-read-denied', instance: 'outside-test-scope');
+      expect(denied.outcome, AutonomyOutcome.denied);
+      expect(denied.projection, isNull);
+      expect(c.projection, isNull);
+    });
+
+    test('3 invalidation: exactly one first-page re-read, second invalidation stops', () async {
+      final c = connect();
+      await c.readFirst('first-before');
+      final r = await c.readContinuation(
+        'continuation-after-change',
+        rereadId: 'first-before',
+        againId: 'continuation-after-change',
+      );
+      expect(r.outcome, AutonomyOutcome.refreshStopped);
+      expect(r.error!.code, 'AUTONOMY_SNAPSHOT_INVALIDATED');
+    });
+
+    test('4 synthetic revoked / authority-unavailable replace the old grant (test source, not Kotlin)', () async {
+      final c = connect();
+      await c.readFirst('first-before');
+      await c.readFirst('first-revoked');
+      expect(c.projection!['auth'], 'revoked');
+      await c.readFirst('first-degraded');
+      expect(c.projection!['auth'], 'unknown');
+      expect(c.projection!['budget'], 'unknown');
+    });
+  }, skip: url == null ? 'DSH_G3_LOOPBACK_URL not set: start the Node loopback runner' : false);
 }
