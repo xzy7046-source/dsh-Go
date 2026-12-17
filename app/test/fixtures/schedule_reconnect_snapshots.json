@@ -12,6 +12,7 @@
         "scheduledAt": "2099-12-30T23:00:00.000Z",
         "status": "active",
         "target": { "kind": "session", "sessionId": "session-fixture-001" },
+        "involvedSessionIds": ["session-fixture-001"],
         "updatedAt": "2099-01-01T00:00:00.000Z"
       }
     ]
@@ -27,6 +28,7 @@
         "scheduledAt": "2099-12-31T23:00:00.000Z",
         "status": "active",
         "target": { "kind": "session", "sessionId": "session-fixture-001" },
+        "involvedSessionIds": ["session-fixture-001"],
         "updatedAt": "2099-01-02T00:00:00.000Z"
       }
     ]
