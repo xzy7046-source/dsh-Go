@@ -1,0 +1,181 @@
+{
+  "contract": "91ce6a07a7217ef6aa256a1bc8496fe02e643931",
+  "scope": "test-only gateway responses, not production or Dart results",
+  "checks": 8,
+  "calls": [
+    {
+      "name": "legacy-not-supported",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "legacy-not-supported",
+        "instanceId": "g3-test-instance"
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "gateway/invocation-unavailable",
+          "message": "typert gateway: autonomy/status: no active Remote method exports this endpoint",
+          "details": {
+            "endpoint": "autonomy/status"
+          }
+        }
+      }
+    },
+    {
+      "name": "first-before",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "first-before",
+        "instanceId": "g3-test-instance"
+      },
+      "response": {
+        "ok": true,
+        "value": {
+          "protocolVersion": 0,
+          "requestId": "first-before",
+          "page": "first",
+          "snapshotId": "snapshot-a",
+          "attempts": [],
+          "projection": {
+            "protocolVersion": 0,
+            "instanceId": "g3-test-instance",
+            "admissionGeneration": "generation-a",
+            "auth": "granted",
+            "budget": "ok"
+          },
+          "nextCursor": "cursor-a"
+        }
+      }
+    },
+    {
+      "name": "continuation-ok",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "continuation-ok",
+        "instanceId": "g3-test-instance",
+        "cursor": "cursor-a"
+      },
+      "response": {
+        "ok": true,
+        "value": {
+          "protocolVersion": 0,
+          "requestId": "continuation-ok",
+          "page": "continuation",
+          "snapshotId": "snapshot-a",
+          "attempts": []
+        }
+      }
+    },
+    {
+      "name": "continuation-after-change",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "continuation-after-change",
+        "instanceId": "g3-test-instance",
+        "cursor": "cursor-a"
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "AUTONOMY_SNAPSHOT_INVALIDATED",
+          "message": "Refresh status",
+          "details": {}
+        }
+      }
+    },
+    {
+      "name": "first-revoked",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "first-revoked",
+        "instanceId": "g3-test-instance"
+      },
+      "response": {
+        "ok": true,
+        "value": {
+          "protocolVersion": 0,
+          "requestId": "first-revoked",
+          "page": "first",
+          "snapshotId": "snapshot-b",
+          "attempts": [],
+          "projection": {
+            "protocolVersion": 0,
+            "instanceId": "g3-test-instance",
+            "admissionGeneration": "generation-b",
+            "auth": "revoked",
+            "budget": "ok",
+            "reason": "AUTH_REVOKED"
+          }
+        }
+      }
+    },
+    {
+      "name": "first-degraded",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "first-degraded",
+        "instanceId": "g3-test-instance"
+      },
+      "response": {
+        "ok": true,
+        "value": {
+          "protocolVersion": 0,
+          "requestId": "first-degraded",
+          "page": "first",
+          "snapshotId": "snapshot-c",
+          "attempts": [],
+          "projection": {
+            "protocolVersion": 0,
+            "instanceId": "g3-test-instance",
+            "admissionGeneration": "generation-c",
+            "auth": "unknown",
+            "budget": "unknown",
+            "reason": "AUTHORITY_UNAVAILABLE"
+          }
+        }
+      }
+    },
+    {
+      "name": "instance-read-denied",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "instance-read-denied",
+        "instanceId": "outside-test-scope"
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "remote-access/denied",
+          "message": "Status read denied",
+          "details": {}
+        }
+      }
+    },
+    {
+      "name": "unavailable-after-supported",
+      "endpoint": "autonomy/status",
+      "request": {
+        "protocolVersion": 0,
+        "requestId": "unavailable-after-supported",
+        "instanceId": "g3-test-instance"
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "gateway/invocation-unavailable",
+          "message": "typert gateway: autonomy/status: no active Remote method exports this endpoint",
+          "details": {
+            "endpoint": "autonomy/status"
+          }
+        }
+      }
+    }
+  ]
+}
