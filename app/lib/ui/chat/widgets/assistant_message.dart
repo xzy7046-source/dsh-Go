@@ -20,6 +20,7 @@ import '../dsh_ui/dsh_ui.dart';
 import '../../plugins/native/message_plugin_menu.dart';
 import '../../share/share_entry.dart' show shareReply;
 import '../render/markdown_body.dart';
+import '../render/paragraph_bubbles.dart';
 import 'message_actions.dart';
 import 'message_selection.dart';
 import 'stream_row.dart';
@@ -59,6 +60,7 @@ class AssistantMessage extends StatefulWidget {
     this.regenerating = false,
     this.onQuote,
     this.footnote,
+    this.paragraphBubbles = true,
     this.onTap,
     this.stamp,
   });
@@ -86,6 +88,9 @@ class AssistantMessage extends StatefulWidget {
   /// 回合脚注(这一轮在这条回复处结束),挂在操作行右端。
   final Widget? footnote;
 
+  /// 普通正文按自然段分成独立气泡(仅展示层;仍是同一消息)。
+  final bool paragraphBubbles;
+
   /// A tap on the text (not on a link, a block's button, an image); the list
   /// opens [stamp].
   final VoidCallback? onTap;
@@ -104,6 +109,10 @@ class _AssistantMessageState extends State<AssistantMessage> {
   String? _bodyText;
   bool? _bodyStreaming;
   bool? _bodyReveal;
+  List<String>? _paragraphTexts;
+  List<bool>? _paragraphStreaming;
+  List<bool>? _paragraphReveal;
+  List<Widget>? _paragraphWidgets;
 
   /// 这条回复在这里等过(画过三个点)。只有它才包交接动画:打开会话时已有的、
   /// 翻回去重建的回复都不多这一层。
@@ -194,6 +203,86 @@ class _AssistantMessageState extends State<AssistantMessage> {
     );
   }
 
+  /// 一段一条,只有最后一条带流式光标;之前各段保持自己的 widget 实例。
+  List<Widget> _paragraphBodies(List<String> parts, bool streaming) {
+    final reveal = _reveal = _reveal || (streaming && _startedEmpty && AppMotion.fluid(context));
+    final old = _paragraphWidgets;
+    final oldTexts = _paragraphTexts;
+    final oldStreaming = _paragraphStreaming;
+    final oldReveal = _paragraphReveal;
+    final built = <Widget>[];
+    for (var i = 0; i < parts.length; i++) {
+      final part = parts[i];
+      final partStreaming = streaming && i == parts.length - 1;
+      if (old != null &&
+          oldTexts != null &&
+          oldStreaming != null &&
+          oldReveal != null &&
+          i < old.length &&
+          i < oldTexts.length &&
+          oldTexts[i] == part &&
+          oldStreaming[i] == partStreaming &&
+          oldReveal[i] == reveal) {
+        built.add(old[i]);
+        continue;
+      }
+      final body = MarkdownBody(
+        text: part,
+        streaming: partStreaming,
+        reveal: reveal,
+        selectable: false,
+        repairBareViews: true,
+        replyTypography: true,
+      );
+      built.add(
+        reveal
+            ? Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  body,
+                  if (partStreaming)
+                    PositionedDirectional(
+                      start: 1,
+                      bottom: -_StallDot.size - 6,
+                      child: _StallDot(text: part),
+                    ),
+                ],
+              )
+            : body,
+      );
+    }
+    _paragraphWidgets = built;
+    _paragraphTexts = parts;
+    _paragraphStreaming = [for (var i = 0; i < parts.length; i++) streaming && i == parts.length - 1];
+    _paragraphReveal = List<bool>.filled(parts.length, reveal);
+    return built;
+  }
+
+  Widget _paragraphColumn(List<Widget> bodies) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var i = 0; i < bodies.length; i++) ...[
+        if (i > 0) const SizedBox(height: 8),
+        _assistantSurface(context, bodies[i]),
+      ],
+    ],
+  );
+
+  Widget _withAssistantTag(BuildContext context, Widget body) {
+    final tag = themeRoleTag(context, DshThemeStyle.of(context), user: false);
+    if (tag == null) return body;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [tag, body]);
+  }
+
+  Widget _selectableReply(String text, bool streaming, Widget child) => MessageSelection(
+    text: text,
+    onQuote: widget.onQuote,
+    onMore: () => _menu(text),
+    onTap: widget.onTap,
+    live: streaming,
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -218,6 +307,18 @@ class _AssistantMessageState extends State<AssistantMessage> {
     }
 
     final actions = widget.showActions && !streaming && text.isNotEmpty;
+    Widget? body;
+    if (text.isNotEmpty) {
+      final paragraphs = widget.paragraphBubbles ? splitReplyParagraphs(text) : null;
+      if (paragraphs != null) {
+        final column = _paragraphColumn(_paragraphBodies(paragraphs, streaming));
+        final content = _textAfterThinking ? _FirstTextIn(child: column) : column;
+        body = _withAssistantTag(context, _selectableReply(text, streaming, content));
+      } else {
+        final content = _textAfterThinking ? _FirstTextIn(child: _markdown(text, streaming)) : _markdown(text, streaming);
+        body = _wrapAssistantBody(context, _selectableReply(text, streaming, content));
+      }
+    }
     final reply = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -227,18 +328,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
         ],
         // Always wrapped, streaming too: the Markdown subtree keeps its place
         // when the turn ends.
-        if (text.isNotEmpty)
-          _wrapAssistantBody(
-            context,
-            MessageSelection(
-              text: text,
-              onQuote: widget.onQuote,
-              onMore: () => _menu(text),
-              onTap: widget.onTap,
-              live: streaming,
-              child: _textAfterThinking ? _FirstTextIn(child: _markdown(text, streaming)) : _markdown(text, streaming),
-            ),
-          ),
+        ?body,
         if (item.interrupted) const _InterruptedMark(),
         ?widget.stamp,
         // 一轮结束时和输入条上的胶囊同一节奏展开:胶囊收回多少,这里长出
@@ -280,7 +370,10 @@ class _AssistantMessageState extends State<AssistantMessage> {
     return _waited ? _HandOff(waiting: false, child: message) : message;
   }
 
-  Widget _wrapAssistantBody(BuildContext context, Widget child) {
+  Widget _wrapAssistantBody(BuildContext context, Widget child) =>
+      _withAssistantTag(context, _assistantSurface(context, child));
+
+  Widget _assistantSurface(BuildContext context, Widget child) {
     final themeStyle = DshThemeStyle.of(context);
     if (themeStyle.pack == null) return child;
     final scheme = Theme.of(context).colorScheme;
@@ -356,9 +449,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
         ),
       ),
     };
-    final tag = themeRoleTag(context, themeStyle, user: false);
-    if (tag == null) return body;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [tag, body]);
+    return body;
   }
 
   Future<void> _menu(String markdown) async {

@@ -310,9 +310,17 @@ List<ChatRow> deriveRows({
       }
     }
     final end = answer ?? pieceEnd;
+    // A visible reply that precedes a tool stays readable outside the fold:
+    // it is what the user was told before the work, not a tool detail.
+    final beforeTool = List<bool>.filled(end - start, false);
+    var toolAfter = false;
+    for (var i = end - 1; i >= start; i--) {
+      beforeTool[i - start] = toolAfter;
+      final row = rows[i];
+      if (row is ToolCallRow || row is ToolGroupRow) toolAfter = true;
+    }
     final process = <ChatRow>[];
     final kept = <ChatRow>[];
-    int? keptAnswer;
     var toolCalls = 0;
     var messages = 0;
     for (var i = start; i < end; i++) {
@@ -328,14 +336,14 @@ List<ChatRow> deriveRows({
         case final ToolGroupRow row:
           toolCalls += row.tools.length;
           process.add(row);
-        case final AssistantRow row when row.item.isFinalAnswer && row.item.text.trim().isNotEmpty:
+        case final AssistantRow row
+            when row.item.text.trim().isNotEmpty && (row.item.isFinalAnswer || beforeTool[i - start]):
           var item = row.item;
           if (item.reasoning.trim().isNotEmpty) {
             final (thinking, reply) = _splitReasoning(item);
             process.add(AssistantRow(thinking));
             item = reply;
           }
-          keptAnswer = kept.length;
           kept.add(AssistantRow(item));
         case final AssistantRow row:
           if (row.item.text.trim().isNotEmpty) messages++;
@@ -362,8 +370,11 @@ List<ChatRow> deriveRows({
     final removed = (answer == null ? end : answer + 1) - start;
     rows.replaceRange(start, start + removed, replacement);
     pieceEnd += replacement.length - removed;
-    if (answerRow != null) return start + replacement.length - 1;
-    return keptAnswer == null ? null : start + 1 + keptAnswer;
+    for (var i = replacement.length - 1; i >= 0; i--) {
+      final row = replacement[i];
+      if (row is AssistantRow && row.item.text.trim().isNotEmpty) return start + i;
+    }
+    return null;
   }
 
   /// 收尾当前这一片。[cut] 为 null:这一轮到这里结束(不知道属于哪一轮的
