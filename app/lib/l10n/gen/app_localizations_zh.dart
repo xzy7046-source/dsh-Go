@@ -13365,6 +13365,9 @@ class L10nZh extends L10n {
   String get hubSettingsCollapseStepsHint => '思考与工具调用收成一行';
 
   @override
+  String get hubSettingsParagraphBubbles => '分段气泡';
+
+  @override
   String get hubSettingsWebPhoneLayout => '网页版手机布局';
 
   @override
@@ -23803,6 +23806,9 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwFoldTurns => '收起,折叠,过程,步骤';
+
+  @override
+  String get searchKwParagraphBubbles => '分段,气泡,段落,分条';
 
   @override
   String get searchKwWebPhoneLayout => '网页版手机布局,布局';

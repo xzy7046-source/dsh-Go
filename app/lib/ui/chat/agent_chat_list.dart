@@ -128,6 +128,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
 
   /// The one message whose time line shows (a tap on it), as DSH's.
   final _stamp = ValueNotifier<String?>(null);
+  bool _paragraphBubbles = true;
 
   void _toggleStamp(String id) => _stamp.value = _stamp.value == id ? null : id;
 
@@ -245,6 +246,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
 
   @override
   Widget build(BuildContext context) {
+    _paragraphBubbles = ref.watch(settingsProvider.select((s) => s.paragraphBubbles));
     final rows = _rowsFor(
       fold: ref.watch(settingsProvider.select((s) => s.foldCompletedTurns)),
       fluid: AppMotion.fluid(context),
@@ -312,6 +314,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
           ? AssistantChatItem(id: item.id, rowKey: item.rowKey, text: '', reasoning: '')
           : item,
       showActions: showActions,
+      paragraphBubbles: _paragraphBubbles,
       onQuote: widget.readOnly ? null : widget.onQuote,
       footnote: footnote == null ? null : TurnFootnote(trace: footnote, onTap: widget.onOpenTurn),
       onTap: stamp == null ? null : () => _toggleStamp(item.key),

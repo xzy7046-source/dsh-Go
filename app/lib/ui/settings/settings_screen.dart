@@ -252,6 +252,13 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.foldCompletedTurns,
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
+            SettingsSwitchTile(
+              icon: AppIcons.chat,
+              tint: SettingsHues.appearance,
+              spot: Spots.paragraphBubbles,
+              value: settings.paragraphBubbles,
+              onChanged: (v) => unawaited(notifier.setParagraphBubbles(v)),
+            ),
             if (slim.shows(SlimFeature.pets)) const PetEntryTile(tint: SettingsHues.appearance),
           ],
         ),

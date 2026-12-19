@@ -24714,6 +24714,12 @@ abstract class L10n {
   /// **'思考与工具调用收成一行'**
   String get hubSettingsCollapseStepsHint;
 
+  /// No description provided for @hubSettingsParagraphBubbles.
+  ///
+  /// In zh, this message translates to:
+  /// **'分段气泡'**
+  String get hubSettingsParagraphBubbles;
+
   /// No description provided for @hubSettingsWebPhoneLayout.
   ///
   /// In zh, this message translates to:
@@ -43721,6 +43727,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'收起,折叠,过程,步骤'**
   String get searchKwFoldTurns;
+
+  /// No description provided for @searchKwParagraphBubbles.
+  ///
+  /// In zh, this message translates to:
+  /// **'分段,气泡,段落,分条'**
+  String get searchKwParagraphBubbles;
 
   /// No description provided for @searchKwWebPhoneLayout.
   ///

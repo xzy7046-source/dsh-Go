@@ -712,6 +712,13 @@ abstract final class Spots {
     title: (l) => l.hubSettingsCollapseSteps,
     keywords: (l) => l.searchKwFoldTurns,
   );
+  static final paragraphBubbles = SettingSpot(
+    'paragraph-bubbles',
+    page: SettingsPageId.hub,
+    group: _look,
+    title: (l) => l.hubSettingsParagraphBubbles,
+    keywords: (l) => l.searchKwParagraphBubbles,
+  );
   static final language = SettingSpot(
     'language',
     page: SettingsPageId.hub,
@@ -1370,6 +1377,7 @@ abstract final class Spots {
 final _rows = <SettingSpot>[
   Spots.chatTextSize,
   Spots.foldTurns,
+  Spots.paragraphBubbles,
   Spots.language,
   Spots.askAi,
   Spots.community,

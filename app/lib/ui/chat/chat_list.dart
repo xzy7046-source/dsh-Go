@@ -912,6 +912,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     if (versionFlags?.needsPrompt == true && s.controlReady && !s.loading) _restoreVersionBinding(host);
     // Her conversation reads as talk: marks out, what she used folded away.
     _hers = ref.watch(companionSessionFilterProvider)(host, widget.sessionId);
+    _paragraphBubbles = ref.watch(settingsProvider.select((s) => s.paragraphBubbles));
     _deriveRows(
       s,
       foldTurns: _hers || ref.watch(settingsProvider.select((s) => s.foldCompletedTurns)),
@@ -1247,6 +1248,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
 
   /// This is the companion's conversation (伙伴小屋).
   bool _hers = false;
+  bool _paragraphBubbles = true;
 
   Widget _reply(AssistantChatItem item, bool showActions, TurnTrace? footnote) {
     // Her expression and action marks move her in the room; here they are not words.
@@ -1269,6 +1271,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     final message = AssistantMessage(
       item: item,
       showActions: showActions,
+      paragraphBubbles: _paragraphBubbles,
       onBranch: branchable ? () => _branch(item) : null,
       branching: _forkingId == item.id,
       onRegenerate: prompt == null ? null : () => _regenerate(item, prompt),

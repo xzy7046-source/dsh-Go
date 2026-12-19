@@ -303,7 +303,14 @@ void main() {
 
     test('folded turns keep the cards outside the process row', () {
       final all = rows(fold: true, running: true);
-      expect(_types(all.sublist(0, 5)), [UserRow, TurnProcessRow, AssistantRow, ChangeCardRow, ArtifactCardRow]);
+      expect(_types(all.sublist(0, 6)), [
+        UserRow,
+        TurnProcessRow,
+        AssistantRow,
+        AssistantRow,
+        ChangeCardRow,
+        ArtifactCardRow,
+      ]);
       for (final process in all.whereType<TurnProcessRow>()) {
         expect(process.rows.whereType<ArtifactCardRow>(), isEmpty);
       }

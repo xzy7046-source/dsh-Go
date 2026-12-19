@@ -258,15 +258,20 @@ class _AssistantMessageState extends State<AssistantMessage> {
     return built;
   }
 
-  Widget _paragraphColumn(List<Widget> bodies) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (var i = 0; i < bodies.length; i++) ...[
-        if (i > 0) const SizedBox(height: 8),
-        _assistantSurface(context, bodies[i]),
+  Widget _paragraphColumn(List<Widget> bodies) {
+    // Match the theme's own paragraph gap: one empty text line at 1.15.
+    final size = AppType.chatBody(context).fontSize ?? 16;
+    final gap = MediaQuery.textScalerOf(context).scale(size) * 1.15;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < bodies.length; i++) ...[
+          if (i > 0) SizedBox(height: gap),
+          _assistantSurface(context, bodies[i]),
+        ],
       ],
-    ],
-  );
+    );
+  }
 
   Widget _withAssistantTag(BuildContext context, Widget body) {
     final tag = themeRoleTag(context, DshThemeStyle.of(context), user: false);

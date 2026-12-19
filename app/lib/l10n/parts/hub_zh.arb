@@ -58,6 +58,7 @@
   "hubSettingsChatTextSize": "对话字号",
   "hubSettingsCollapseSteps": "完成后收起过程",
   "hubSettingsCollapseStepsHint": "思考与工具调用收成一行",
+  "hubSettingsParagraphBubbles": "分段气泡",
   "hubSettingsWebPhoneLayout": "网页版手机布局",
   "hubSettingsWebPhoneLayoutHint": "为手机屏幕重排网页版",
   "hubSettingsEngineExtensions": "引擎与扩展",

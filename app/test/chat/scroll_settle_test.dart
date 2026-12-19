@@ -40,7 +40,18 @@ double _columnTop(WidgetTester tester) =>
 /// The seam between the last row and the column; 0 when it sits 8 above.
 double _seam(WidgetTester tester) => _columnTop(tester) - 8 - _lastRowBottom(tester);
 
-double _top(WidgetTester tester, Type type) => tester.getRect(find.byType(type).last).top;
+double _top(WidgetTester tester, Type type) {
+  // A completed turn can keep a pre-tool reply outside the fold too, and the
+  // sliver order does not make `.last` the final answer. Follow the bottom-most
+  // reply on screen; once actions appear, they mark the final reply alone.
+  if (type == AssistantMessage) {
+    final actionable = find.byWidgetPredicate((w) => w is AssistantMessage && w.showActions);
+    final finder = actionable.evaluate().isNotEmpty ? actionable : find.byType(AssistantMessage);
+    final tops = [for (var i = 0; i < finder.evaluate().length; i++) tester.getRect(finder.at(i)).top];
+    return tops.reduce((a, b) => a > b ? a : b);
+  }
+  return tester.getRect(find.byType(type).last).top;
+}
 
 Future<FakeChatController> _open(WidgetTester tester, ChatState state) async {
   usePhoneView(tester);

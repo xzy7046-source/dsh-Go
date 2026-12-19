@@ -14026,6 +14026,9 @@ class L10nEn extends L10n {
   String get hubSettingsCollapseStepsHint => 'Fold thinking and tool calls into one line';
 
   @override
+  String get hubSettingsParagraphBubbles => 'Paragraph bubbles';
+
+  @override
   String get hubSettingsWebPhoneLayout => 'Web phone layout';
 
   @override
@@ -24996,6 +24999,9 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwFoldTurns => 'collapse,fold,steps';
+
+  @override
+  String get searchKwParagraphBubbles => 'bubble,paragraph,split,segment';
 
   @override
   String get searchKwWebPhoneLayout => 'web phone layout,layout';

@@ -39,7 +39,7 @@ void _expectUniqueKeys(List<ChatRow> rows) {
 }
 
 void main() {
-  test('all explicit final answers stay out; progress and thinking fold', () {
+  test('explicit finals and text before tools stay out; both keep their thinking folded', () {
     final turn = _trace(0, 9);
     final rows = deriveRows(
       items: [
@@ -53,21 +53,25 @@ void main() {
       turns: [turn],
       foldTurns: true,
     );
-    expect(rows.map((r) => r.runtimeType), [UserRow, TurnProcessRow, AssistantRow, AssistantRow]);
-    expect(_visibleText(rows), ['Full answer', 'Additional detail']);
+    expect(rows.map((r) => r.runtimeType), [
+      UserRow,
+      TurnProcessRow,
+      AssistantRow,
+      AssistantRow,
+      AssistantRow,
+    ]);
+    expect(_visibleText(rows), ['Checking the source', 'Full answer', 'Additional detail']);
     final answers = rows.whereType<AssistantRow>().toList();
-    expect(answers.map((r) => r.key), ['m1.2', 'm1.4']);
-    expect(answers.every((r) => r.item.isFinalAnswer && r.item.reasoning.isEmpty), isTrue);
+    expect(answers.map((r) => r.key), ['a2', 'm1.2', 'm1.4']);
+    expect(answers.map((r) => r.item.isFinalAnswer), [isFalse, isTrue, isTrue]);
+    expect(answers.every((r) => r.item.reasoning.isEmpty), isTrue);
     expect(answers.first.footnote, isNull);
     expect(answers.last.footnote, same(turn));
     expect(answers.last.showActions, isTrue);
     final process = rows.whereType<TurnProcessRow>().single;
-    expect(process.messages, 2);
+    expect(process.messages, 1);
     expect(process.toolCalls, 1);
-    expect(process.rows.whereType<AssistantRow>().map((r) => r.item.text).where((s) => s.isNotEmpty), [
-      'Checking the source',
-      'Checking a late result',
-    ]);
+    expect(process.rows.whereType<AssistantRow>().map((r) => r.item.text).where((s) => s.isNotEmpty), ['Checking a late result']);
     expect(process.rows.whereType<AssistantRow>().map((r) => r.item.reasoning).where((s) => s.isNotEmpty), [
       'plan',
       'conclusion',
@@ -91,7 +95,7 @@ void main() {
     expect((rows.last as AssistantRow).showActions, isTrue);
   });
 
-  test('late progress, reasoning and tools cannot hide an explicit final', () {
+  test('late progress before a tool stays readable; it does not hide an explicit final', () {
     final turn = _trace(0, 8);
     final rows = deriveRows(
       items: [
@@ -104,12 +108,14 @@ void main() {
       turns: [turn],
       foldTurns: true,
     );
-    expect(_visibleText(rows), ['Full answer']);
-    expect(rows.whereType<TurnProcessRow>().single.messages, 1);
+    expect(_visibleText(rows), ['Full answer', 'Checking a late result']);
+    expect(rows.whereType<TurnProcessRow>().single.messages, 0);
     expect(rows.whereType<TurnFootnoteRow>(), isEmpty);
-    final answer = rows.whereType<AssistantRow>().single;
-    expect(answer.showActions, isTrue);
-    expect(answer.footnote, same(turn));
+    final visible = rows.whereType<AssistantRow>().toList();
+    expect(visible, hasLength(2));
+    expect(visible.first.footnote, isNull);
+    expect(visible.last.showActions, isTrue);
+    expect(visible.last.footnote, same(turn));
     _expectUniqueKeys(rows);
   });
 

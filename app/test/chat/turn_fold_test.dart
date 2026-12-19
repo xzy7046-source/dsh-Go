@@ -39,7 +39,7 @@ void main() {
     test('a finished turn folds its process; the answer stays out', () {
       final s = runInfoState(finished: true);
       final rows = deriveRows(items: s.items, turns: s.turns, foldTurns: true);
-      expect(types(rows), [UserRow, TurnProcessRow, AssistantRow, ChangeCardRow]);
+      expect(types(rows), [UserRow, TurnProcessRow, AssistantRow, AssistantRow, ChangeCardRow]);
 
       final process = rows[1] as TurnProcessRow;
       final tools = s.items.whereType<ToolChatItem>().length;
@@ -57,7 +57,7 @@ void main() {
       ];
       expect(inside, [for (final t in s.items.whereType<ToolChatItem>()) t.callId]);
 
-      final answer = rows[2] as AssistantRow;
+      final answer = rows.whereType<AssistantRow>().last;
       final last = s.items.whereType<AssistantChatItem>().last;
       expect(answer.item.id, last.id);
       expect(answer.item.text, last.text);
@@ -112,7 +112,7 @@ void main() {
       expect((rows[1] as AssistantRow).item.reasoning, 'hmm');
     });
 
-    test('interim messages count; tools after the last reply fold it too', () {
+    test('text before a tool stays readable; the tool process still folds', () {
       final rows = deriveRows(
         items: [
           user(1, 'q'),
@@ -124,13 +124,15 @@ void main() {
         turns: [trace(startSeq: 1, endSeq: 6)],
         foldTurns: true,
       );
-      expect(types(rows), [UserRow, TurnProcessRow, TurnFootnoteRow]);
+      expect(types(rows), [UserRow, TurnProcessRow, AssistantRow]);
       final process = rows[1] as TurnProcessRow;
       expect(process.toolCalls, 2);
-      expect(process.messages, 1);
-      expect(turnProcessLabel(process), '已完成 · 2 次工具调用 · 1 条消息');
-      // The interim reply carries no actions inside the fold.
-      expect(process.rows.whereType<AssistantRow>().every((r) => !r.showActions), isTrue);
+      expect(process.messages, 0);
+      expect(turnProcessLabel(process), '已完成 · 2 次工具调用');
+      final said = rows[2] as AssistantRow;
+      expect(said.item.text, '先看看');
+      expect(said.item.reasoning, isEmpty);
+      expect(said.showActions, isTrue);
     });
 
     // Steered turns and several turns between two user messages fold piece

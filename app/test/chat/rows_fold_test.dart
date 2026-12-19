@@ -183,7 +183,7 @@ void main() {
       expect(answer.footnote, isNotNull);
     });
 
-    test('a reply followed by more work before the steer folds as well', () {
+    test('a reply before more work stays readable; only its tool process folds', () {
       final rows = deriveRows(
         items: [
           user(1, 'q'),
@@ -196,10 +196,14 @@ void main() {
         turns: [_trace(0, 8)],
         foldTurns: true,
       );
-      expect(_types(rows), [UserRow, TurnProcessRow, UserRow, TurnProcessRow, AssistantRow]);
+      expect(_types(rows), [UserRow, TurnProcessRow, AssistantRow, UserRow, TurnProcessRow, AssistantRow]);
       final before = rows[1] as TurnProcessRow;
-      expect(before.messages, 1);
-      expect(turnProcessLabel(before), '已完成 · 1 次工具调用 · 1 条消息');
+      expect(before.messages, 0);
+      expect(turnProcessLabel(before), '已完成 · 1 次工具调用');
+      final said = rows[2] as AssistantRow;
+      expect(said.item.text, '先跑一下测试。');
+      expect(said.item.reasoning, isEmpty);
+      expect(said.showActions, isTrue);
       _expectSane(rows);
     });
 

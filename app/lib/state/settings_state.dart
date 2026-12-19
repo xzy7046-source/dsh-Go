@@ -24,6 +24,7 @@ class AppSettings {
     this.hardwareEnterSends = false,
     this.chatTextScale = 1.0,
     this.foldCompletedTurns = true,
+    this.paragraphBubbles = true,
     this.visualReplies = true,
     this.customProviderIds = const {},
     this.companionLightModel = 'deepseek-flash',
@@ -66,6 +67,10 @@ class AppSettings {
   /// messages into one summary line above the answer (DSH Web's default).
   final bool foldCompletedTurns;
 
+  /// Ordinary assistant prose is shown as one bubble per natural paragraph.
+  /// Display only: the original message, its text and its identity stay whole.
+  final bool paragraphBubbles;
+
   /// Tell the local DSH it may answer with ```dsh-ui views (charts, cards,
   /// options): a section of the managed AGENTS.md, written at engine start.
   /// Off only drops the instructions; views that arrive are still drawn.
@@ -98,6 +103,7 @@ class AppSettings {
     bool? hardwareEnterSends,
     double? chatTextScale,
     bool? foldCompletedTurns,
+    bool? paragraphBubbles,
     bool? visualReplies,
     Set<String>? customProviderIds,
     String? companionLightModel,
@@ -115,6 +121,7 @@ class AppSettings {
     hardwareEnterSends: hardwareEnterSends ?? this.hardwareEnterSends,
     chatTextScale: chatTextScale ?? this.chatTextScale,
     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
+    paragraphBubbles: paragraphBubbles ?? this.paragraphBubbles,
     visualReplies: visualReplies ?? this.visualReplies,
     customProviderIds: customProviderIds ?? this.customProviderIds,
     companionLightModel: companionLightModel ?? this.companionLightModel,
@@ -143,6 +150,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _hardwareEnterKey = 'hardware_enter_sends';
   static const _chatTextScaleKey = 'chat_text_scale';
   static const _foldTurnsKey = 'fold_completed_turns';
+  static const _paragraphBubblesKey = 'paragraph_bubbles';
   static const _visualRepliesKey = 'visual_replies';
   static const _companionLightModelKey = 'companion_light_model';
   static const _secure = AppSecureStorage();
@@ -215,6 +223,7 @@ class SettingsController extends Notifier<AppSettings> {
       hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? false,
       chatTextScale: scale is double && ChatTextSize.isValidScale(scale) ? scale : 1.0,
       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
+      paragraphBubbles: prefs?.getBool(_paragraphBubblesKey) ?? true,
       visualReplies: prefs?.getBool(_visualRepliesKey) ?? true,
       customProviderIds: creds.providerIds,
       companionLightModel: prefs?.getString(_companionLightModelKey) ?? const AppSettings().companionLightModel,
@@ -312,6 +321,12 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_foldTurnsKey, value);
     state = state.copyWith(foldCompletedTurns: value);
+  }
+
+  Future<void> setParagraphBubbles(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_paragraphBubblesKey, value);
+    state = state.copyWith(paragraphBubbles: value);
   }
 
   /// Takes effect at the next engine start (the instructions live in the
